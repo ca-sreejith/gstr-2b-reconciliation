@@ -1,0 +1,39 @@
+import {reconcile} from './engine.mjs';
+import {parseCsv} from './csv.mjs';
+const $=id=>document.getElementById(id);
+const format=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100);
+const tax=o=>o.igst+o.cgst+o.sgst+o.cess;
+const sample=(over={})=>({recipient:'32AAAAA0000A1Z1',supplier:'32BBBBB0000B1Z2',type:'INV',invoice:'INV-001',date:'2026-11-05',taxable:'10000',igst:'0',cgst:'900',sgst:'900',cess:'0',...over});
+let current=null,page=0,generation=0;
+const cell=(row,value)=>{const td=document.createElement('td');td.textContent=String(value??'');row.append(td)};
+function renderPage(){
+ const items=current.results.filter(r=>!$('filter').value||r.status===$('filter').value);
+ const pages=Math.max(1,Math.ceil(items.length/100));page=Math.min(page,pages-1);
+ $('page').textContent=items.length+' groups · page '+(page+1)+' of '+pages;
+ $('prev').disabled=page===0;$('next').disabled=page>=pages-1;$('rows').replaceChildren();
+ for(const r of items.slice(page*100,(page+1)*100)){
+   const tr=document.createElement('tr');const left=r.books,right=r.portal;
+   cell(tr,r.status);cell(tr,left.map(x=>x.invoice??x.raw?.invoice??'').join(', '));cell(tr,right.map(x=>x.invoice??x.raw?.invoice??'').join(', '));cell(tr,left[0]?.supplier??right[0]?.supplier??'');
+   cell(tr,r.reason??(r.differences?JSON.stringify(r.differences)+(r.rcmConflict?' · RCM conflict':''):'')+(r.candidateSearchLimited?' Candidate search limited':'')+(r.fuzzyCandidateCount?' '+r.fuzzyCandidateCount+' suggestions':''));$('rows').append(tr);
+ }
+}
+function render(out){
+ current=out;page=0;$('output').hidden=false;$('export').disabled=false;$('summary').replaceChildren();$('filter').replaceChildren(new Option('All records',''));
+ const counts={};for(const r of out.results)counts[r.status]=(counts[r.status]||0)+1;
+ for(const [k,v] of Object.entries(counts)){const box=document.createElement('div'),num=document.createElement('strong');num.textContent=v;box.append(num,document.createTextNode(k.replaceAll('_',' ')));$('summary').append(box);$('filter').append(new Option(k,k))}
+ $('totals').textContent='Books tax (valid rows): '+format(tax(out.totals.books.amounts))+' · 2B tax (valid rows): '+format(tax(out.totals.portal.amounts))+' · Invalid rows excluded from amounts: '+(out.totals.books.invalid+out.totals.portal.invalid);
+ $('suppliers').replaceChildren();for(const s of out.supplierFollowUp.slice(0,1000)){const tr=document.createElement('tr');for(const v of [s.gstin,s.booksOnly,s.portalOnly,s.reviewRows,format(s.booksOnlyPositiveTaxPaise),format(s.booksOnlyNegativeTaxPaise)])cell(tr,v);$('suppliers').append(tr)}
+ $('suggestions').textContent=JSON.stringify(out.proposals.slice(0,100),null,2);
+ $('message').textContent='Reconciliation complete. Supplier view shows up to 1,000 suppliers; suggestions show up to 100 groups. Audit JSON contains all results.';
+ renderPage();
+}
+function reset(){generation++;current=null;$('output').hidden=true;$('export').disabled=true;$('summary').replaceChildren();$('filter').replaceChildren();$('rows').replaceChildren();$('suppliers').replaceChildren();$('suggestions').textContent='';$('totals').textContent='';$('page').textContent='';$('message').textContent=''}
+function run(a,b){render(reconcile(a,b,{moneyTolerancePaise:Number($('money').value),daysTolerance:Number($('days').value)}))}
+async function read(file){if(!file)throw Error('Select both input files');if(file.size>20*1024*1024)throw Error('Preview file limit: 20 MB');const s=await file.text();const rows=file.name.toLowerCase().endsWith('.json')?JSON.parse(s):parseCsv(s);if(!Array.isArray(rows)||rows.length>50000)throw Error('Expected an array of up to 50,000 normalized rows');return rows}
+$('run').onclick=async()=>{reset();const id=generation;try{const a=await read($('books').files[0]),b=await read($('portal').files[0]);if(id===generation)run(a,b)}catch(e){if(id===generation){reset();$('message').textContent=e.message}}};
+$('demo').onclick=()=>{reset();try{run([sample(),sample({invoice:'INV-002'}),sample({invoice:'INV-003'}),sample({invoice:'INV-004'}),sample({invoice:'INV-004'})],[sample(),sample({invoice:'INV-002',cgst:'900.5'}),sample({invoice:'INV/003'}),sample({invoice:'INV-005'})])}catch(e){$('message').textContent=e.message}};
+function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('template').onclick=()=>download('normalized-template.csv','recipient,supplier,type,invoice,date,taxable,igst,cgst,sgst,cess\n','text/csv');
+$('export').onclick=()=>{if(current)download('reconciliation-audit.json',JSON.stringify(current,null,2),'application/json')};
+$('clear').onclick=()=>{reset();$('books').value='';$('portal').value='';$('message').textContent='Session cleared.'};
+$('filter').onchange=()=>{page=0;renderPage()};$('prev').onclick=()=>{page--;renderPage()};$('next').onclick=()=>{page++;renderPage()};
