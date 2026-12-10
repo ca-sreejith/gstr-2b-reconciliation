@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs"
+    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs"
   }
 }

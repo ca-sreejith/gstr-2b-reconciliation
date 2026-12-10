@@ -1,5 +1,6 @@
 import {reconcile} from './engine.mjs';
 import {parseCsv} from './csv.mjs';
+import {importPortal2B} from './portal2b.mjs';
 const $=id=>document.getElementById(id);
 const format=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100);
 const tax=o=>o.igst+o.cgst+o.sgst+o.cess;
@@ -28,9 +29,9 @@ function render(out){
  renderPage();
 }
 function reset(){generation++;current=null;$('output').hidden=true;$('export').disabled=true;$('summary').replaceChildren();$('filter').replaceChildren();$('rows').replaceChildren();$('suppliers').replaceChildren();$('suggestions').textContent='';$('totals').textContent='';$('page').textContent='';$('message').textContent=''}
-function run(a,b){render(reconcile(a,b,{moneyTolerancePaise:Number($('money').value),daysTolerance:Number($('days').value)}))}
-async function read(file){if(!file)throw Error('Select both input files');if(file.size>20*1024*1024)throw Error('Preview file limit: 20 MB');const s=await file.text();const rows=file.name.toLowerCase().endsWith('.json')?JSON.parse(s):parseCsv(s);if(!Array.isArray(rows)||rows.length>50000)throw Error('Expected an array of up to 50,000 normalized rows');return rows}
-$('run').onclick=async()=>{reset();const id=generation;try{const a=await read($('books').files[0]),b=await read($('portal').files[0]);if(id===generation)run(a,b)}catch(e){if(id===generation){reset();$('message').textContent=e.message}}};
+function run(a,b){const ids=new Set([...a,...b].map(x=>typeof x?.recipient==='string'?x.recipient.trim().toUpperCase():''));if(ids.size>1)throw Error('Use one recipient GSTIN per reconciliation; check both files.');render(reconcile(a,b,{moneyTolerancePaise:Number($('money').value),daysTolerance:Number($('days').value)}))}
+async function read(file,side){if(!file)throw Error('Select both input files');if(file.size>20*1024*1024)throw Error('Preview file limit: 20 MB');const s=await file.text();let rows=file.name.toLowerCase().endsWith('.json')?JSON.parse(s):parseCsv(s);if(side==='portal'&&!Array.isArray(rows)){const imported=importPortal2B(rows);rows=imported.records;return {rows,recipient:imported.recipient,period:imported.period};}if(!Array.isArray(rows)||rows.length>50000)throw Error('Expected an array of up to 50,000 normalized rows');return {rows}}
+$('run').onclick=async()=>{reset();const id=generation;try{const a=await read($('books').files[0],'books'),b=await read($('portal').files[0],'portal');if(a.rows.length>50000||b.rows.length>50000)throw Error('Preview limit: 50,000 rows per input');if(b.recipient&&a.rows.some(x=>typeof x?.recipient!=='string'||x.recipient.trim().toUpperCase()!==b.recipient))throw Error('Purchase register recipient does not match portal statement');if(id===generation){run(a.rows,b.rows);if(b.period)$('message').textContent+=' GSTR-2B period: '+b.period+'.'}}catch(e){if(id===generation){reset();$('message').textContent=e.message}}};
 $('demo').onclick=()=>{reset();try{run([sample(),sample({invoice:'INV-002'}),sample({invoice:'INV-003'}),sample({invoice:'INV-004'}),sample({invoice:'INV-004'})],[sample(),sample({invoice:'INV-002',cgst:'900.5'}),sample({invoice:'INV/003'}),sample({invoice:'INV-005'})])}catch(e){$('message').textContent=e.message}};
 function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('template').onclick=()=>download('normalized-template.csv','recipient,supplier,type,invoice,date,taxable,igst,cgst,sgst,cess\n','text/csv');
