@@ -9,7 +9,8 @@
   "scripts": {
     "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs && node tests/workflows.test.mjs && node tests/excel.test.mjs && node tests/special.test.mjs && node tests/integration.test.mjs && node tests/portal-excel.test.mjs && node tests/effective.test.mjs && node tests/grouped-header.test.mjs && node tests/ims.test.mjs && node tests/special-history.test.mjs && node tests/xlsx-safety.test.mjs",
     "build": "node scripts/build.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:reference": "node tests/reference-fixtures.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
