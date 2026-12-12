@@ -26,3 +26,24 @@ test('mobile normalized CSV file import and template download',async({page})=>{
  await page.locator('#run').click();await expect(page.locator('#rows')).toContainText('exact');
  const d=page.waitForEvent('download');await page.locator('#xlsxTemplate').click();expect((await d).suggestedFilename()).toBe('purchase-template.xlsx');
 });
+
+test('real XLSX bytes, portal JSON, IMS pending and exported workbook',async({page})=>{
+ const {default:ExcelJS}=await import('exceljs');
+ const rec='32AAAAA0000A1Z1',sup='32BBBBB0000B1Z2';
+ const w=new ExcelJS.Workbook(),s=w.addWorksheet('Register');
+ s.addRow(['recipient','supplier','type','invoice','date','taxable','igst','cgst','sgst','cess']);
+ s.addRow([rec,sup,'INV','I-001','2026-11-01',100,0,9,9,0]);
+ const portal={data:{gstin:rec,rtnprd:'112026',docdata:{b2b:[{ctin:sup,inv:[{inum:'I-001',dt:'01-11-2026',txval:100,igst:0,cgst:9,sgst:9,cess:0,itcavl:'Y'}]}]}}};
+ const ims=[{recipient:rec,supplier:sup,type:'INV',invoice:'I-001',date:'2026-11-01',action:'Pending'}];
+ await page.goto('/');
+ await page.locator('#books').setInputFiles({name:'register.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await w.xlsx.writeBuffer())});
+ await page.locator('#portal').setInputFiles({name:'2b.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(portal))});
+ await page.locator('#imsFile').setInputFiles({name:'ims.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(ims))});
+ await page.locator('#run').click();
+ await expect(page.locator('#rows')).toContainText('restricted_match_review');
+ await expect(page.locator('#special')).toContainText('PENDING');
+ const dl=page.waitForEvent('download');await page.locator('#xlsxExport').click();const result=await dl;
+ const report=new ExcelJS.Workbook();await report.xlsx.readFile(await result.path());
+ expect(report.getWorksheet('Reconciliation').rowCount).toBe(3);
+ expect(report.getWorksheet('Special records').rowCount).toBe(2);
+});
