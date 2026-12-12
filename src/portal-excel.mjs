@@ -20,12 +20,35 @@ const gstinValid=s=>typeof s==='string'&&/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0
 function value(cell){const v=cell.value;if(v==null)return '';if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==='number'||typeof v==='string')return v;if(Array.isArray(v.richText))return v.richText.map(x=>x.text).join('');throw Error('Unsupported cell '+cell.address)}
 function header(cell){return canon(cell.text)}
 function date(v){const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s.slice(8)+'-'+s.slice(5,7)+'-'+s.slice(0,4);if(/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(s))return s.replaceAll('/','-');throw Error('Unsupported document date: '+s)}
-function findHeader(ws,required,fields){
- for(let row=1;row<=Math.min(ws.rowCount,40);row++){
-  const labels=Array.from({length:ws.columnCount},(_,i)=>header(ws.getRow(row).getCell(i+1)));
-  const map={};let conflict=false;
-  for(const f of fields){const names=aliases[f].map(canon);const hits=labels.map((x,i)=>names.includes(x)?i+1:0).filter(Boolean);if(hits.length>1)conflict=true;if(hits.length===1)map[f]=hits[0]}
-  if(!conflict&&required.every(f=>map[f]))return {row,map};
+// Match repeated child labels using explicitly identified parent groups.
+export function findHeader(ws,required,fields){
+ const max=Math.min(ws.rowCount,40);
+ const originals={inum:'oinum',dt:'oidt',ntnum:'ontnum',typ:'onttyp',docnum:'odocnum',docdt:'odocdt',doctyp:'odoctyp'};
+ // Prefer the original/current grouped interpretation over a bare row when repeated.
+ for(let row=1;row<=max;row++){
+  for(const depth of [2,3,1]){
+   if(row-depth+1<1)continue;
+   const columns=Array.from({length:ws.columnCount},(_,i)=>{
+    const labels=[];for(let k=row-depth+1;k<=row;k++){const c=ws.getRow(k).getCell(i+1);labels.push(header(c.isMerged?c.master:c));}
+    return labels;
+   });
+   const map={},ambiguous=[];
+   for(const f of fields){
+    const names=aliases[f].map(canon);
+    const hits=[];
+    for(const [i,labels] of columns.entries()){
+     const leaf=labels.at(-1),parents=labels.slice(0,-1);
+     const original=parents.some(x=>/^(original|originaldetails|originaldocumentdetails|originalinvoicedetails|originalnotedetails|originalisddetails|beforerevision|originaldocument|originalinvoice|originalnote)$/.test(x));
+     const base=Object.keys(originals).find(k=>originals[k]===f);
+     let hit=names.includes(leaf)||names.includes(parents.at(-1)+leaf)||names.includes(leaf+parents.at(-1));
+     if(base&&original&&aliases[base].map(canon).includes(leaf))hit=true;
+     if(original&&Object.hasOwn(originals,f))hit=false;
+     if(hit)hits.push(i+1);
+    }
+    if(hits.length===1)map[f]=hits[0];else if(hits.length>1)ambiguous.push(f);
+   }
+   if(!ambiguous.length&&required.every(f=>map[f])&&new Set(required.map(f=>map[f])).size===required.length)return {row,map};
+  }
  }
  throw Error('Unsupported or ambiguous headers on '+ws.name);
 }
@@ -40,7 +63,9 @@ export async function portalWorkbook(buffer,recipient,period){
  for(const ws of wb.worksheets){
   if(ws.rowCount>50001||ws.columnCount>200)throw Error('Workbook exceeds supported dimensions');
   const name=canon(ws.name),rejected=/^(rejected|itcrejected)/.test(name)||/(rejected|itcrejected)$/.test(name);
-  const section=name.replace(/^(rejected|itcrejected)/,'').replace(/(rejected|itcrejected)$/,'');
+  const rawSection=name.replace(/^(rejected|itcrejected)/,'').replace(/(rejected|itcrejected)$/,'');
+  const sheetAliases={b2binvoices:'b2b',b2bamendments:'b2ba',creditdebitnotes:'cdnr',creditdebitnotesamendments:'cdnra',isddocuments:'isd',isdamendments:'isda',importofgoods:'impg',importfromsez:'impgsez',importofgoodsamendments:'impga',ecommerce:'ecom',ecommerceamendments:'ecoma'};
+  const section=sheetAliases[rawSection]??rawSection;
   const def=definitions[section];
   if(!def){if(!ws.actualRowCount)continue;if(['summary','readme','instructions','help','gstr2b','itcsummary','tablesummary'].includes(name)){skipped.push(ws.name);continue}throw Error('Unrecognized non-empty portal sheet: '+ws.name)}
   recognized++;

@@ -7,7 +7,7 @@
     "exceljs": "4.4.0"
   },
   "scripts": {
-    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs && node tests/workflows.test.mjs && node tests/excel.test.mjs && node tests/special.test.mjs && node tests/integration.test.mjs && node tests/portal-excel.test.mjs && node tests/effective.test.mjs",
+    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs && node tests/workflows.test.mjs && node tests/excel.test.mjs && node tests/special.test.mjs && node tests/integration.test.mjs && node tests/portal-excel.test.mjs && node tests/effective.test.mjs && node tests/grouped-header.test.mjs",
     "build": "node scripts/build.mjs",
     "test:browser": "playwright test"
   },

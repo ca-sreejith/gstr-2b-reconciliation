@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
+import {portalWorkbook} from '../src/portal-excel.mjs';
+globalThis.ExcelJS=ExcelJS;
+const wb=new ExcelJS.Workbook(),s=wb.addWorksheet('B2BA');
+s.addRow(['GSTIN of Supplier','Original Details','','Amended Details','','Taxable Value','IGST','CGST','SGST','Cess']);
+s.mergeCells('B1:C1');s.mergeCells('D1:E1');
+s.addRow(['GSTIN of Supplier','Invoice Number','Invoice Date','Invoice Number','Invoice Date','Taxable Value','IGST','CGST','SGST','Cess']);
+s.addRow(['32BBBBB0000B1Z2','OLD-1','01-10-2026','NEW-1','01-11-2026',100,0,9,9,0]);
+const v=await portalWorkbook(await wb.xlsx.writeBuffer(),'32AAAAA0000A1Z1','112026');
+const d=v.payload.data.docdata.b2ba[0].inv[0];
+assert.equal(d.oinum,'OLD-1');assert.equal(d.inum,'NEW-1');assert.equal(d.oidt,'01-10-2026');assert.equal(d.dt,'01-11-2026');
+console.log('4 grouped header assertions passed');
