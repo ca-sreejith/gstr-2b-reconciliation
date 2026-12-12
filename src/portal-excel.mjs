@@ -1,3 +1,4 @@
+import {checkXlsx} from './xlsx-safety.mjs';
 // Independently authored portal-style Excel adapter. Requires explicit statement identity.
 const canon=v=>String(v??'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
 const aliases={
@@ -58,7 +59,7 @@ export async function portalWorkbook(buffer,recipient,period){
  recipient=String(recipient??'').trim().toUpperCase();period=String(period??'').trim();
  if(!gstinValid(recipient)||!periodValid(period))throw Error('Enter the recipient GSTIN and return period (MMYYYY) for portal Excel files.');
  if(!globalThis.ExcelJS)throw Error('Excel support unavailable.');
- const wb=new globalThis.ExcelJS.Workbook();await wb.xlsx.load(buffer);
+ checkXlsx(buffer);const wb=new globalThis.ExcelJS.Workbook();await wb.xlsx.load(buffer);
  const docdata={},docRejdata={},skipped=[];let recognized=0;
  for(const ws of wb.worksheets){
   if(ws.rowCount>50001||ws.columnCount>200)throw Error('Workbook exceeds supported dimensions');

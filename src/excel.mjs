@@ -1,3 +1,4 @@
+import {checkXlsx} from './xlsx-safety.mjs';
 // ExcelJS loaded locally by the build; no remote runtime dependency.
 const required=['recipient','supplier','type','invoice','date','taxable','igst','cgst','sgst','cess'];
 const canon=v=>String(v??'').toLowerCase().trim().replace(/[^a-z0-9]/g,'');
@@ -20,7 +21,7 @@ function val(cell){
  throw Error('Unsupported formula or cell at '+cell.address+'; paste values first.');
 }
 export async function readWorkbook(buffer,filename){
- const wb=new (library().Workbook)();await wb.xlsx.load(buffer);
+ checkXlsx(buffer);const wb=new (library().Workbook)();await wb.xlsx.load(buffer);
  const records=[],unsupported=[];let recognized=0;
  for(const ws of wb.worksheets){
   if(ws.rowCount>50001||ws.columnCount>200)throw Error('Worksheet too large: '+ws.name);

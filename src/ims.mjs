@@ -1,3 +1,4 @@
+import {checkXlsx} from './xlsx-safety.mjs';
 export function imsReview(rows,books,portal,recipient){
  const norm=v=>String(v??"").trim().toUpperCase();
  const gst=v=>/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(v);
@@ -18,7 +19,7 @@ const canon=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const fields={recipient:['recipient','recipient gstin'],supplier:['supplier','supplier gstin','gstin of supplier'],invoice:['invoice','invoice number','document number','note number'],date:['date','invoice date','document date','note date'],type:['type','document type','invoice type','note type'],action:['action','ims action','status','ims status','action taken']};
 export async function readIMSWorkbook(buffer,recipient){
  if(!globalThis.ExcelJS)throw Error('Excel support unavailable.');
- const wb=new globalThis.ExcelJS.Workbook();await wb.xlsx.load(buffer);const rows=[];
+ checkXlsx(buffer);const wb=new globalThis.ExcelJS.Workbook();await wb.xlsx.load(buffer);const rows=[];
  for(const ws of wb.worksheets){
   if(ws.rowCount>50001||ws.columnCount>200)throw Error('IMS worksheet exceeds limits');
   if(!ws.actualRowCount)continue;
