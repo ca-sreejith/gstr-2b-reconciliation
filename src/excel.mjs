@@ -55,6 +55,6 @@ export async function workbook(state,assessment,special,template=false){
  addSheet(wb,'Reconciliation',cols,detail);addSheet(wb,'Books only',cols,detail.filter(r=>r.status==='books_only'));addSheet(wb,'2B only',cols,detail.filter(r=>r.status==='portal_only'));
  addSheet(wb,'Supplier followup',['recipient','gstin','booksOnly','portalOnly','reviewRows','positiveINR','negativeINR'],assessment.supplierFollowUp.map(r=>({...r,positiveINR:r.booksOnlyPositiveTaxPaise/100,negativeINR:r.booksOnlyNegativeTaxPaise/100})));
  addSheet(wb,'ITC review',['id','supplier','invoice','bucket','reason','side','amountINR'],assessment.flags.map(r=>({...r,amountINR:r.amountPaise/100})));
- addSheet(wb,'Special records',['classification','section','period','supplier','invoice','date','port','originalInvoice','originalDate','historyStatus','taxHeads','prior','deltaPaise','matchStatus','path'],special);
+ addSheet(wb,'Special records',['classification','section','period','supplier','invoice','date','port','originalInvoice','originalDate','historyStatus','deltaStatus','taxHeads','prior','deltaPaise','matchStatus','path','books','portal','reason'],special.map(r=>({...r,books:r.books?.map(x=>({id:x.id,record:x.record,amounts:x.amounts,error:x.error})),portal:r.portal?.map(x=>({id:x.id,record:x.record,amounts:x.amounts,error:x.error}))})));
  addSheet(wb,'Audit trail',['at','action','booksId','portalId','reviewer','reason'],state.audit??[]);return wb.xlsx.writeBuffer();
 }
