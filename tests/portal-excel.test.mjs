@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
+import {portalWorkbook} from '../src/portal-excel.mjs';
+import {importPortal2B} from '../src/portal2b.mjs';
+import {separatePortal} from '../src/periods.mjs';
+globalThis.ExcelJS=ExcelJS;
+const rec='32AAAAA0000A1Z1',sup='32BBBBB0000B1Z2';
+const w=new ExcelJS.Workbook();w.addWorksheet('Summary').addRow(['Statement']);
+const s=w.addWorksheet('B2B');s.addRow(['GSTIN of Supplier','Invoice number','Invoice Date','Taxable Value (₹)','Integrated Tax (₹)','Central Tax (₹)','State/UT Tax (₹)','Cess (₹)','ITC Availability']);s.addRow([sup,'0001','01-11-2026',100,0,9,9,0,'Yes']);
+const out=await portalWorkbook(await w.xlsx.writeBuffer(),rec,'112026');
+assert.deepEqual(out.skipped,['Summary']);
+assert.equal(separatePortal(out.payload,importPortal2B).records[0].invoice,'0001');
+assert.equal(separatePortal(out.payload,importPortal2B).records[0].cgst,'9.00');
+assert.equal(out.payload.data.docdata.b2b[0].inv[0].excelSource.row,2);
+await assert.rejects(()=>portalWorkbook(w.xlsx.writeBuffer(),rec,'132026'));
+w.addWorksheet('Unknown documents').addRow(['Unmapped']);
+await assert.rejects(async()=>portalWorkbook(await w.xlsx.writeBuffer(),rec,'112026'));
+console.log('6 portal-style workbook assertions passed');
