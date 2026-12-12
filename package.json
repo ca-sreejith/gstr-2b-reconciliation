@@ -1,9 +1,13 @@
 {
   "name": "gstr-2b-reconciliation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
   "scripts": {
-    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs"
+    "test": "node tests/engine.test.mjs && node tests/csv.test.mjs && node tests/portal2b.test.mjs && node tests/workflows.test.mjs && node tests/excel.test.mjs",
+    "build": "node scripts/build.mjs"
   }
 }

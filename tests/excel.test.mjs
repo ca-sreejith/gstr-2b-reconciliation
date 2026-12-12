@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
+import {locateHeader,readWorkbook,workbook} from '../src/excel.mjs';
+globalThis.ExcelJS=ExcelJS;
+const headers=['recipient','supplier','type','invoice','date','taxable','igst','cgst','sgst','cess'];
+assert.equal(locateHeader([['Title'],headers]).index,1);
+assert.equal(locateHeader([headers.slice(1)]),null);
+const w=new ExcelJS.Workbook(),s=w.addWorksheet('Register');s.addRow(headers);s.addRow(['32AAAAA0000A1Z1','32BBBBB0000B1Z2','INV','0001',new Date('2026-11-01'),100,0,9,9,0]);
+const rows=await readWorkbook(await w.xlsx.writeBuffer(),'test.xlsx');
+assert.equal(rows[0].invoice,'0001');assert.equal(rows[0].date,'2026-11-01');assert.equal(rows[0].source.row,2);
+const t=new ExcelJS.Workbook();await t.xlsx.load(await workbook(null,null,null,true));assert.equal(t.worksheets[0].getCell('A1').value,'recipient');
+const out=new ExcelJS.Workbook();await out.xlsx.load(await workbook({totals:{books:{rows:0},portal:{rows:0}},results:[]},{sums:{},flags:[],supplierFollowUp:[],warning:'review'},[]));assert.equal(out.worksheets.length,8);
+console.log('7 workbook assertions passed');
