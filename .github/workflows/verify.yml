@@ -14,6 +14,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --json > npm-audit.json || true
+      - run: node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.vulnerabilities,null,2)); console.log(JSON.stringify(a.metadata,null,2))"
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-audit

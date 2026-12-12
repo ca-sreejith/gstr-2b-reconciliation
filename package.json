@@ -13,5 +13,10 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "tmp": "0.2.5",
+    "brace-expansion": "2.0.3"
   }
 }
