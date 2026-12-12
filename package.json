@@ -1,6 +1,6 @@
 {
   "name": "gstr-2b-reconciliation",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -13,7 +13,8 @@
     "test:reference": "node tests/reference-fixtures.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.65.2",
+    "browserify": "17.0.1"
   },
   "overrides": {
     "uuid": "11.1.1",

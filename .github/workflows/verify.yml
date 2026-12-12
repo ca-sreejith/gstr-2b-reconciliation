@@ -23,3 +23,14 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Package verified local preview
+        run: |
+          mkdir -p preview
+          cp index.html preview/
+          cp -r src vendor preview/
+          cp LICENSE preview/
+          cp docs/local-preview.md preview/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-preview
+          path: preview/
