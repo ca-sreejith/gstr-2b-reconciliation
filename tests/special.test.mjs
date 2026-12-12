@@ -21,6 +21,8 @@ function tests(specialMatch,amendmentDeltas){
  ok(amendmentDeltas([a,a])[0].deltaStatus==="branch_conflict");
  ok(amendmentDeltas([{...a,prior:[]}])[0].deltaStatus==="history_required");
  ok(amendmentDeltas([{...a,section:"cdnra",type:"C",originalType:"C"}])[0].deltaPaise.igst===-2000);
+ ok(specialMatch([b],[{...p,type:"ISDI"}]).ledger[0].matchStatus==="exact_special");
+ ok(specialMatch([{...b,type:"ISDCN",igst:"-100"}],[{...p,type:"ISDC"}]).ledger[0].matchStatus==="exact_special");
  return n;
 }
 console.log(`${tests(specialMatch,amendmentDeltas)} special document assertions passed`);

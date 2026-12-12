@@ -6,9 +6,9 @@ test('demo, manual approval, audit and workbook downloads',async({page})=>{
  await expect(page.locator('#output')).toBeVisible();
  await expect(page.locator('#rows')).toContainText('exact');
  const proposals=JSON.parse(await page.locator('#suggestions').innerText());
- const p=proposals.find(x=>x.candidates.length===1);
+ const p=proposals.find(x=>x.candidates.some(c=>c.invoice==='INV/003'));
  await page.locator('#booksId').fill(p.booksId);
- await page.locator('#portalId').fill(p.candidates[0].portalId);
+ await page.locator('#portalId').fill(p.candidates.find(c=>c.invoice==='INV/003').portalId);
  await page.locator('#reviewer').fill('Browser QA');
  await page.locator('#reason').fill('Confirmed source');
  await page.locator('#decision').click();
